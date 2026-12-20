@@ -9,7 +9,7 @@ description: >-
 
 # Carrot Manga Translation Polish (Hydrogen 수집 + Neon 교정)
 
-당근(`migrated-settings_carrot`) MCP에 저장된 만화 챕터의 대사를 **저비용·고품질**로 일괄 교정하는 워크플로우다.
+당근(`carrot`) MCP에 저장된 만화 챕터의 대사를 **저비용·고품질**로 일괄 교정하는 워크플로우다.
 
 - **권장 메인 모델**: `Gemini 4 Neon (Medium)` (복잡한 화는 `High`)
 - **서브에이전트 모델**: `Gemini Hydrogen (Low)` (MCP 읽기·수집 및 배치 적용·폴링 전담)
@@ -18,7 +18,7 @@ description: >-
 
 ## 사전 확인
 
-1. 당근 MCP 호출 전 인증이 필요하면 `list_plugin_accounts`로 상태를 확인하고, 로그인이 필요할 때만 `<plugin-card catalog-id="migrated-settings"></plugin-card>`를 안내 후 중단한다.
+1. 당근 MCP 호출 전 인증이 필요하면 `list_plugin_accounts` 또는 MCP 연결 상태를 확인하고, 로그인이 필요할 때만 사용자에게 재인증을 안내한 뒤 중단한다.
 2. 작품에 챕터가 여러 개이거나 교정 범위·말투 방향이 불명확하면, 수집 전 `ask_question`으로 다음을 짧게 확인한다.
    - 대상 챕터/페이지 범위
    - 말투 방향 (원문 개그·캐릭터성 살리기 vs 무난한 반말 통일 등)
