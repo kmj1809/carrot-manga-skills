@@ -4,7 +4,7 @@ description: >-
   당근(Carrot) MCP를 통해 만화 번역 대사의 캐릭터 말투, 오역, 직역, 오타를 일괄 교정할 때 사용한다.
   로컬 파이썬 스크립트로 chapter.json에서 대사·용어집·크롭 좌표를 0토큰으로 추출하고,
   매 화마다 독립된 새 컨텍스트의 단일 Neon Low 워커가 핵심 크롭 확인과 교정·저장을 수행한다.
-  (수정 대상이 26페이지 이상인 긴 화만 저장·폴링을 Hydrogen Applier에 위임한다.)
+  (수정 대상이 100페이지 이상(배치 4회 이상)인 초대형 화만 저장·폴링을 Hydrogen Applier에 위임한다.)
   사용자가 "당근 번역 교정", "말투 수정", "대사 다듬기", "만화 검수" 등을 요청할 때 활성화한다.
 ---
 
@@ -14,7 +14,7 @@ description: >-
 
 - **메인 채팅 (리모컨)**: 로컬 파이썬 스크립트로 대상 조회 및 대사 추출(0토큰), 화별 워커 호출, 완료 후 워커 정리 및 최종 요약 보고만 담당.
 - **챕터 전담 워커 (`carrot-polish-worker` — `Gemini Neon (Low)`)**: 화마다 **새 컨텍스트로 1회성 호출**되어 OCR 크롭 확인·교정·제목 정리를 전담.
-- **조건부 저장 에이전트 (`carrot-applier` — `Gemini Hydrogen (Low)`)**: **수정 페이지가 26페이지 이상(배치 2회 이상)일 때만** 저장·폴링 위임. 25페이지 이하는 워커가 직접 저장하고 종료한다(서브에이전트 1개로 완결).
+- **조건부 저장 에이전트 (`carrot-applier` — `Gemini Hydrogen (Low)`)**: **수정 페이지가 100페이지 이상(배치 4회 이상)일 때만** 저장·폴링 위임. 99페이지 이하는 워커가 직접 저장하고 종료한다(서브에이전트 1개로 완결).
 
 ---
 
@@ -31,7 +31,7 @@ description: >-
    ```
 4. `define_subagent`로 `carrot-polish-worker`를 정의한다 (이미 존재하면 그대로 사용).
    - `EnableMCPTools: true`
-   - `EnableSubagentTools: true` (26페이지 이상일 때만 `carrot-applier` 호출용)
+   - `EnableSubagentTools: true` (100페이지 이상일 때만 `carrot-applier` 호출용)
    - `EnableWriteTools: false`
 5. **화별 새 컨텍스트 격리 규칙**:
    - 교정할 챕터마다 기존 워커를 재사용하지 말고 **반드시 `invoke_subagent`로 새 워커를 띄운다.**
@@ -60,13 +60,13 @@ description: >-
      - **작품 이름**: `group:...`, `artist:...`, 외국어 원문 등이면 **`[작가명] 만화이름`** 형식(영문 로마자 작가명, 단편=챕터제목, 시리즈=어울리는 시리즈명). 이미 정리되어 있으면 유지.
    - **캐릭터 말투 통일 · 오역/직역/오타 교정 · 말풍선 분량 유지 · 최소 변경 원칙**.
 2. **저장 경로 분기 (서브에이전트 최소화)**:
-   - **수정 페이지 25페이지 이하 (대부분의 검수 — 배치 1회)**:
-     - **`carrot-applier`를 띄우지 않고 워커가 직접 저장**한다:
-       1. `carrot_preview_translation_batch` (`allowEmpty: false`, `contextRevision` 및 수정 페이지 `revision` 포함) → `canApply: true`, `excludedChanges: 0` 확인.
+   - **수정 페이지 99페이지 이하 (대부분의 화 — 배치 1~3회)**:
+     - **`carrot-applier`를 띄우지 않고 워커가 직접 25페이지 단위 청크로 저장**한다:
+       1. 각 청크마다 `carrot_preview_translation_batch` (`allowEmpty: false`, `contextRevision` 및 수정 페이지 `revision` 포함) → `canApply: true`, `excludedChanges: 0` 확인.
        2. 새 UUID `requestId`로 `carrot_apply_translation_batch` 호출.
        3. `carrot_get_translation_batch` (`limit: 1, offset: 0`) 폴링으로 `status: "completed"` 확인.
        4. 제목 변경안이 있으면 `carrot_preview_library_change` → 새 UUID로 `carrot_apply_library_change` 순차 실행(`rename-work` → `rename-chapter`).
-   - **수정 페이지 26페이지 이상 (긴 화 — 배치 2회 이상)**:
+   - **수정 페이지 100페이지 이상 (초대형 화 — 배치 4회 이상)**:
      - `define_subagent`로 `carrot-applier` (`EnableMCPTools: true`, `EnableWriteTools: false`)를 정의하고 `Model: "Gemini Hydrogen (Low)"`로 호출해 25페이지 청크 단위 저장·폴링·제목 변경을 위임한다. 완료 후 `manage_subagents(kill_all)`로 정리.
 3. `carrot_render_page_preview` 오버플로 이미지 검증은 생략한다 (당근 앱의 자동 검수 및 육안 확인으로 대체).
 4. 워커는 메인 채팅으로 **아래 압축 요약만** 반환한다 (전체 대사 원문 반환 금지):

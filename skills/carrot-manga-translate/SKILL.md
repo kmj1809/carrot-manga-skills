@@ -4,7 +4,7 @@ description: >-
   당근(Carrot) MCP를 통해 만화 챕터의 초벌 번역을 처음부터 끝까지 수행할 때 사용한다.
   로컬 파이썬 스크립트로 chapter.json에서 원문·용어집·크롭 좌표를 0토큰으로 추출하고,
   매 화마다 독립된 새 컨텍스트의 Neon Medium 워커가 핵심 크롭 확인과 초벌 번역·용어집 설계를 수행한다.
-  (저장 대상이 26페이지 이상인 긴 화만 배치 저장·폴링을 Hydrogen Applier에 위임한다.)
+  (저장 대상이 100페이지 이상(배치 4회 이상)인 초대형 화만 배치 저장·폴링을 Hydrogen Applier에 위임한다.)
   사용자가 "당근 번역해줘", "만화 번역", "초벌 번역", "OCR 후 번역", "젬마 대신 번역" 등을 요청할 때 활성화한다.
 ---
 
@@ -15,8 +15,8 @@ description: >-
 - **메인 채팅 (리모컨)**: 로컬 파이썬 스크립트로 대상 조회 및 원문 추출(0토큰), 화별 워커 호출, 완료 후 워커 정리 및 최종 요약 보고만 담당.
 - **챕터 전담 워커 (`carrot-translate-worker` — `Gemini Neon (Medium)`)**: 화마다 **새 컨텍스트로 1회성 호출**되어 OCR 크롭 확인·전체 초벌 번역·용어집/제목 설계를 전담.
 - **조건부 보조 에이전트 (`Gemini Hydrogen (Low)`)**:
-  - **저장 대상 25페이지 이하**: 보조 에이전트 없이 워커가 직접 저장하고 종료(서브에이전트 1개 완결).
-  - **저장 대상 26페이지 이상(배치 2회 이상) 또는 대량 OCR 실행 필요 시**: 배치 저장·폴링 노가다만 `carrot-applier` (`Gemini Hydrogen (Low)`)에 위임.
+  - **저장 대상 99페이지 이하 (배치 1~3회)**: 보조 에이전트 없이 워커가 직접 저장하고 종료(서브에이전트 1개 완결).
+  - **저장 대상 100페이지 이상 (배치 4회 이상)**: 배치 저장·폴링 노가다만 `carrot-applier` (`Gemini Hydrogen (Low)`)에 위임.
 
 ---
 
@@ -35,7 +35,7 @@ description: >-
    ```
 5. `define_subagent`로 `carrot-translate-worker`를 정의한다 (이미 존재하면 그대로 사용).
    - `EnableMCPTools: true`
-   - `EnableSubagentTools: true` (26페이지 이상 배치 저장 시 `carrot-applier` 호출용)
+   - `EnableSubagentTools: true` (100페이지 이상 배치 저장 시 `carrot-applier` 호출용)
    - `EnableWriteTools: false`
 6. **화별 새 컨텍스트 격리 규칙**:
    - 번역할 챕터마다 기존 워커를 재사용하지 말고 **반드시 `invoke_subagent`로 새 워커를 띄운다.**
@@ -75,8 +75,8 @@ description: >-
 ## 3단계 (워커 내부): 컨텍스트 저장 → 번역 배치 적용 → 제목 변경
 
 1. **저장 경로 분기 (서브에이전트 최소화)**:
-   - **번역 저장 25페이지 이하 (배치 1회)**: **`carrot-applier`를 띄우지 않고 워커가 직접** 아래 순서를 실행한다.
-   - **번역 저장 26페이지 이상 (배치 2회 이상)**: `define_subagent`로 `carrot-applier` (`EnableMCPTools: true`, `EnableWriteTools: false`)를 정의하고 `Model: "Gemini Hydrogen (Low)"`로 호출해 아래 순서를 위임한다. 완료 후 `manage_subagents(kill_all)`로 정리.
+   - **번역 저장 99페이지 이하 (배치 1~3회)**: **`carrot-applier`를 띄우지 않고 워커가 직접** 아래 순서를 실행한다.
+   - **번역 저장 100페이지 이상 (배치 4회 이상)**: `define_subagent`로 `carrot-applier` (`EnableMCPTools: true`, `EnableWriteTools: false`)를 정의하고 `Model: "Gemini Hydrogen (Low)"`로 호출해 아래 순서를 위임한다. 완료 후 `manage_subagents(kill_all)`로 정리.
 2. **적용 순서 (엄수)**:
    - **3-1. `work_context` 먼저 적용** (변경안이 있는 경우):
      - `carrot_preview_context_edit` → `carrot_apply_context_proposal` (`proposalId`, `selectedChangeIds`, 새 UUID `requestId`)로 저장하고 **최신 `contextRevision`** 확보.
