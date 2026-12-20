@@ -153,7 +153,7 @@ def cmd_extract(works_dir: Path, chapter_id: str, out_path: str | None):
     pages = cj.get("pages") or []
     zero_block_pages = []
     empty_src_pages = []
-    lines.append(f"\n## Pages ({len(pages)} total)")
+    lines.append(f"\n## Pages ({len(pages)} total) — format: blockId | x,y,w,h | src [=> tr]")
 
     for p in pages:
         pname = p.get("name") or ""
@@ -162,7 +162,7 @@ def cmd_extract(works_dir: Path, chapter_id: str, out_path: str | None):
         ph = int(p.get("height") or 0)
         blocks = p.get("blocks") or []
         if not blocks:
-            zero_block_pages.append(f"{pname} (`{pid}`)")
+            zero_block_pages.append(f"{pname} ({pid})")
             continue
         order = p.get("blockOrder") or []
         by_id = {b.get("id"): b for b in blocks}
@@ -171,15 +171,18 @@ def cmd_extract(works_dir: Path, chapter_id: str, out_path: str | None):
         ordered_blocks.extend(b for b in blocks if b.get("id") not in seen)
 
         if any(not (b.get("sourceText") or "").strip() for b in ordered_blocks):
-            empty_src_pages.append(f"{pname} (`{pid}`)")
+            empty_src_pages.append(f"{pname} ({pid})")
 
-        lines.append(f"\n### {pname} | pageId: `{pid}` | {pw}x{ph}")
+        lines.append(f"\n### {pname} | {pid} | {pw}x{ph}")
         for b in ordered_blocks:
             bid = b.get("id") or ""
             rx, ry, rw, rh = calc_crop_rect(b.get("bbox"), pw, ph)
             src = one_line(b.get("sourceText"))
-            tr = one_line(b.get("translatedText"))
-            lines.append(f"- `{bid}` | rect({rx},{ry},{rw},{rh}) | SRC: {src} | TR: {tr}")
+            tr_raw = (b.get("translatedText") or "").strip()
+            if tr_raw:
+                lines.append(f"{bid} | {rx},{ry},{rw},{rh} | {src} => {one_line(tr_raw)}")
+            else:
+                lines.append(f"{bid} | {rx},{ry},{rw},{rh} | {src}")
 
     if zero_block_pages:
         lines.append("\n## Zero-Block Pages (skipped)")

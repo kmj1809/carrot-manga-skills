@@ -49,8 +49,8 @@ description: >-
 1. 추출된 `<scratch>/translate_<chapterId>.md`를 `read_file`로 한 번에 읽는다. (`Hydrogen Fetcher`를 별도로 띄우지 않는다.)
    - *(만약 일부 페이지만 OCR이 비어 있다면, 워커가 `carrot_prepare_workflow` (`stages: [{ kind: "ocr", allowAssetDownloads: true }]`, **한 번에 최대 50페이지 일괄 — 10페이지 이하 소규모 분할 절대 금지**) → `carrot_run_workflow` 완료 후 해당 페이지만 `carrot_get_page_blocks`로 읽는다.)*
 2. **OCR 의심 구간 1턴 병렬 확인 (토큰 절감 핵심)**:
-   - 문맥상 진짜 오인식·누락·효과음 확인이 꼭 필요한 **핵심 블록 최대 4곳만 엄선**한다.
-   - 크롭 호출을 여러 턴에 쪼개지 말고 **반드시 1턴에 병렬(`carrot_get_page_crop`, `rect: { x, y, w, h }`)로 한꺼번에** 확인한다 (추가 크롭 턴 반복 금지).
+   - 깨진 글자·루비 뭉개짐·문맥 불일치 등 **진짜 이상한 블록만 0~4곳** 엄선한다 (OCR이 전부 자연스럽게 읽히면 0장 생략).
+   - 크롭이 필요할 때는 여러 턴에 쪼개지 말고 **반드시 1턴에 병렬(`carrot_get_page_crop`, `rect: { x, y, w, h }`)로 한꺼번에** 확인한다 (추가 크롭 턴 반복 금지).
    - 같은 턴에 `carrot_get_work_context`와 `carrot_get_chapter`를 호출해 최신 `contextRevision` 및 각 페이지 `revision`을 확보한다.
 3. 만약 당근 MCP 인증 오류(`oauth2: invalid_target` 등)나 도구 미노출이 발생하면 즉시 중단하고 부모에게 인증 만료를 보고한다.
 
@@ -97,4 +97,4 @@ description: >-
 
 - 완료된 워커는 반드시 `manage_subagents(kill)`로 정리한다.
 - 워커가 보고한 효과음 목록을 로컬 파이썬으로 `glossary/sfx-glossary.json`과 대조(0토큰)해 **사전에 없는 신규 효과음만 표로 정리**하여 사용자에게 추가 여부를 물어본다. (자동 추가 금지 — 반드시 사용자 검수/승인 후 메인 채팅에서 직접 `glossary/sfx-glossary.json`에 반영)
-- 워커 요약을 사용자에게 간결히 전달하고, 당근 **실행 순서**에서 `1. 블록 검출`, `2. OCR`, `4. 번역`은 체크 해제하고 **`6. 자동 서식` · `8. 원문 제거` · `9. 말풍선·줄 배치` · `10. 자동 검수`**만 실행하면 마무리됨을 안내한다.
+- 워커 요약을 사용자에게 간결히 전달한다.
