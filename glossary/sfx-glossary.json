@@ -1,0 +1,644 @@
+{
+  "format": "carrot-work-glossary",
+  "version": 1,
+  "exportedAt": "2026-12-19T13:12:29.000Z",
+  "workTitle": "Shared Manga SFX Glossary",
+  "glossary": [
+    {
+      "source": "はっ",
+      "target": "하앗",
+      "category": "sfx",
+      "aliases": [
+        "はッ",
+        "ハッ"
+      ],
+      "note": "단발 숨소리 효과음일 때만 (놀람·대사 제외)",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "はっはっ",
+      "target": "하앗 하앗",
+      "category": "sfx",
+      "aliases": [
+        "はっ、はっ",
+        "ハッハッ"
+      ],
+      "note": "거친 호흡·헐떡임 효과음일 때만",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ふーっ",
+      "target": "후우",
+      "category": "sfx",
+      "aliases": [
+        "ふ〜〜っ",
+        "ふーーっ",
+        "ふ〜っ",
+        "ふ---",
+        "ふー",
+        "フーッ"
+      ],
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "は〜",
+      "target": "하아~",
+      "category": "sfx",
+      "aliases": [
+        "はー",
+        "はぁ〜",
+        "はぁー"
+      ],
+      "note": "한숨이나 숨소리 효과음일 때만",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ん゛",
+      "target": "흐읏",
+      "category": "sfx",
+      "aliases": [
+        "ん゛ッ",
+        "ン゛",
+        "ン゛ッ"
+      ],
+      "note": "억누르는 신음 효과음일 때만",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "お゛っ",
+      "target": "오옷",
+      "category": "sfx",
+      "aliases": [
+        "お゛ッ",
+        "オ゛ッ"
+      ],
+      "note": "탁음이 섞인 신음 효과음일 때만",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "あぁぁ",
+      "target": "아아앗",
+      "category": "sfx",
+      "aliases": [
+        "あぁぁっ",
+        "あああっ",
+        "アァァ"
+      ],
+      "note": "신음 효과음일 때만",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ズポッ",
+      "target": "쑤걱",
+      "category": "sfx",
+      "aliases": [
+        "ズポッ!!",
+        "ズポ",
+        "ずぽっ"
+      ],
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ずぼっ",
+      "target": "푸욱",
+      "category": "sfx",
+      "aliases": [
+        "ずぼ゛っ",
+        "ずりぼっ",
+        "ズボッ",
+        "ズボ",
+        "ずぶっ",
+        "ズブッ"
+      ],
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ギュブッ",
+      "target": "쑤욱",
+      "category": "sfx",
+      "aliases": [
+        "ギュぶっ",
+        "ぎゅぶっ",
+        "ギュブ"
+      ],
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ずんっ",
+      "target": "꾸욱",
+      "category": "sfx",
+      "aliases": [
+        "ずりんっ",
+        "ズンッ",
+        "ズリンッ"
+      ],
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ヌポッ",
+      "target": "뽁",
+      "category": "sfx",
+      "aliases": [
+        "ぬぽっ",
+        "ヌポ",
+        "ぬぽ"
+      ],
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ギュポッ",
+      "target": "쮸뽁",
+      "category": "sfx",
+      "aliases": [
+        "ギュッポ",
+        "ヂュポ",
+        "ジュポッ",
+        "ジュポ",
+        "じゅぽっ",
+        "じゅぽ"
+      ],
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ギュプッ",
+      "target": "쮸푹",
+      "category": "sfx",
+      "aliases": [
+        "ヂュプッ",
+        "ジュプッ",
+        "ジュプ",
+        "じゅぷっ",
+        "じゅぷ"
+      ],
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "どちゅっ",
+      "target": "쮸걱",
+      "category": "sfx",
+      "aliases": [
+        "どちゅッ",
+        "どちゅんっ",
+        "ドチュッ",
+        "ドチュンッ"
+      ],
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "にちにち",
+      "target": "질척질척",
+      "category": "sfx",
+      "aliases": [
+        "ニチニチ",
+        "ねちねち",
+        "ネチネチ"
+      ],
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "れろれろ",
+      "target": "할짝할짝",
+      "category": "sfx",
+      "aliases": [
+        "レロレロ",
+        "レロ、レロ",
+        "れろっ",
+        "レロッ"
+      ],
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "シコシコ",
+      "target": "슥슥",
+      "category": "sfx",
+      "aliases": [
+        "しこしこ"
+      ],
+      "note": "문지르거나 훑는 효과음일 때만 (일반 대사 'シコい' 등 제외)",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ずり",
+      "target": "쓰윽",
+      "category": "sfx",
+      "aliases": [
+        "ズリ",
+        "ずりっ",
+        "ズリッ"
+      ],
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ぬぐう",
+      "target": "스윽",
+      "category": "sfx",
+      "aliases": [
+        "ぬぐう..."
+      ],
+      "note": "닦는 동작의 효과음일 때만",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "キュンッ",
+      "target": "꾸욱",
+      "category": "sfx",
+      "aliases": [
+        "キュン",
+        "きゅんっ",
+        "きゅん"
+      ],
+      "note": "조임이나 압박 효과음일 때만 (설렘·두근거림 문맥 제외)",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ぎゅーっ",
+      "target": "꽈악",
+      "category": "sfx",
+      "aliases": [
+        "ぎゅー",
+        "ぎゅっ",
+        "ギューッ",
+        "ギュッ"
+      ],
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "くりっ",
+      "target": "쪼물",
+      "category": "sfx",
+      "aliases": [
+        "クリッ",
+        "くり"
+      ],
+      "note": "만지거나 굴리는 단발 효과음일 때만",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "くりっくりッ",
+      "target": "쪼물쪼물",
+      "category": "sfx",
+      "aliases": [
+        "くりくり",
+        "クリクリ"
+      ],
+      "note": "만지작거리거나 반복 자극하는 효과음일 때만",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ビクンッ",
+      "target": "움찔",
+      "category": "sfx",
+      "aliases": [
+        "ビクン",
+        "ビクーッ",
+        "ビクッ",
+        "ビクっ",
+        "ビグッ",
+        "ビックッ",
+        "びくんっ",
+        "びくっ",
+        "ピクッ",
+        "ぴくっ",
+        "ぴく",
+        "ピクんっ"
+      ],
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ぶるる",
+      "target": "부르르",
+      "category": "sfx",
+      "aliases": [
+        "ブルル",
+        "ぶるっ",
+        "ブルッ"
+      ],
+      "note": "몸이 떨리는 효과음일 때만",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ぷるる",
+      "target": "출렁",
+      "category": "sfx",
+      "aliases": [
+        "プルル",
+        "ぷるん",
+        "プルン"
+      ],
+      "note": "가슴·엉덩이 등이 탄력 있게 흔들리는 효과음일 때만",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ゾクッ",
+      "target": "오싹",
+      "category": "sfx",
+      "aliases": [
+        "ゾク",
+        "ゾッ",
+        "ぞくっ",
+        "ぞっ"
+      ],
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ドクッ",
+      "target": "꿀렁",
+      "category": "sfx",
+      "aliases": [
+        "どくっ",
+        "ドク",
+        "ドクンッ",
+        "どくんっ"
+      ],
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ビューーッ",
+      "target": "뷰웃",
+      "category": "sfx",
+      "aliases": [
+        "ビュ〜っ",
+        "ビューッ",
+        "びゅーっ"
+      ],
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ビュッ",
+      "target": "븃",
+      "category": "sfx",
+      "aliases": [
+        "びゅっ",
+        "ビュ"
+      ],
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ビュルブッ",
+      "target": "뷰릇",
+      "category": "sfx",
+      "aliases": [
+        "ビュルッ",
+        "ビュルルッ",
+        "びゅるっ"
+      ],
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ぱんっ",
+      "target": "팡",
+      "category": "sfx",
+      "aliases": [
+        "ぱん゛",
+        "パンッ"
+      ],
+      "note": "단발 타격·부딪힘 효과음일 때만",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ぱんっぱんっ",
+      "target": "팡팡",
+      "category": "sfx",
+      "aliases": [
+        "ぱんぱん",
+        "パンッパンッ",
+        "パンパン"
+      ],
+      "note": "연속으로 부딪히는 효과음일 때만",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "パーンッ",
+      "target": "파앙",
+      "category": "sfx",
+      "aliases": [
+        "ぱーんっ"
+      ],
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "たんっ",
+      "target": "탁",
+      "category": "sfx",
+      "aliases": [
+        "たん゛",
+        "タンッ"
+      ],
+      "note": "짧게 부딪히거나 딛는 효과음일 때만",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ぼろんっ",
+      "target": "덜렁",
+      "category": "sfx",
+      "aliases": [
+        "ボロンッ",
+        "ぼろん",
+        "ボロン"
+      ],
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "びんっ",
+      "target": "불끈",
+      "category": "sfx",
+      "aliases": [
+        "ビンッ",
+        "びん",
+        "ビン"
+      ],
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ボッ",
+      "target": "화악",
+      "category": "sfx",
+      "aliases": [
+        "ボッッ",
+        "ぼっ"
+      ],
+      "note": "열기·흥분·얼굴 붉어짐 등 확산 효과음일 때만",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "むち",
+      "target": "탱글",
+      "category": "sfx",
+      "aliases": [
+        "むち...",
+        "むちっ",
+        "ムチッ",
+        "むちむち",
+        "ムチムチ"
+      ],
+      "note": "살집을 나타내는 효과음일 때만",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "どん!!",
+      "target": "두둥!!",
+      "category": "sfx",
+      "aliases": [
+        "ドン!!"
+      ],
+      "note": "등장이나 강조 효과음일 때만",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "スカッスカ",
+      "target": "텅텅",
+      "category": "sfx",
+      "aliases": [
+        "スカスカ"
+      ],
+      "note": "텅 비었다는 뜻의 효과음일 때만",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ちゅんちゅん",
+      "target": "짹짹",
+      "category": "sfx",
+      "aliases": [
+        "チュンチュン"
+      ],
+      "note": "아침 새소리",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "じー",
+      "target": "빤히",
+      "category": "sfx",
+      "aliases": [
+        "じっ",
+        "じ…",
+        "じ...",
+        "ジー",
+        "ジッ"
+      ],
+      "note": "응시·쳐다봄",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "グイッ",
+      "target": "꾹",
+      "category": "sfx",
+      "aliases": [
+        "ぐいっ",
+        "グイ",
+        "ぐい"
+      ],
+      "note": "세게 당김·누름",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ずずっ",
+      "target": "즈즉",
+      "category": "sfx",
+      "aliases": [
+        "ズズッ",
+        "ずず",
+        "ズズ"
+      ],
+      "note": "미끄러짐·삽입",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "どぷ",
+      "target": "꿀럭",
+      "category": "sfx",
+      "aliases": [
+        "どぷっ",
+        "ドプ",
+        "ドプッ"
+      ],
+      "note": "액체·정액 흘러나옴",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ポタ",
+      "target": "뚝",
+      "category": "sfx",
+      "aliases": [
+        "ぽた",
+        "ポタッ",
+        "ぽたっ",
+        "ポタポタ"
+      ],
+      "note": "물방울 떨어짐",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "ドキドキ",
+      "target": "두근두근",
+      "category": "sfx",
+      "aliases": [
+        "どきどき"
+      ],
+      "note": "심장 박동",
+      "origin": "manual",
+      "enabled": true
+    },
+    {
+      "source": "びゅるるる",
+      "target": "뷰르르릇",
+      "category": "sfx",
+      "aliases": [
+        "ビュルルル",
+        "びゅるるるっ",
+        "ビュルルルッ"
+      ],
+      "note": "연속 사정",
+      "origin": "manual",
+      "enabled": true
+    }
+  ],
+  "characters": []
+}
