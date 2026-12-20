@@ -63,7 +63,8 @@ description: >-
 
 ## 2단계 (워커 내부): OCR 확인 & 일괄 번역 + 용어집·제목 설계 (`Neon`)
 
-1. **OCR 의심 구간 확인**: `carrot-fetcher`가 플래그한 블록(및 읽다 발견한 의심 블록)에 대해서만 `carrot_get_page_crop` (`rect: { x, y, w, h }`)으로 **해당 말풍선만 작게 크롭**해 원문을 확인한다.
+1. **OCR 의심 구간 확인**: `carrot-fetcher`가 플래그한 블록 중 **문맥상 진짜 오인식·누락·효과음 확인이 꼭 필요한 핵심 블록(최대 4곳)만 엄선**해 `carrot_get_page_crop` (`rect: { x, y, w, h }`)으로 확인한다.
+   - **토큰 절감 규칙**: 크롭 호출을 여러 턴에 쪼개지 말고 **반드시 1턴에 병렬(최대 4개 동시 호출)로 한꺼번에** 확인한 뒤 바로 번역안을 작성한다(추가 크롭 턴 반복 금지).
 2. **효과음 참고**: 필요 시 사용자 로컬 효과음 사전(`glossary/sfx-glossary.json`)을 참고한다.
 3. 챕터 전체 스토리를 파악한 뒤 한 번에 아래 3가지를 설계한다.
    - **① 전체 블록 번역안**:
@@ -94,10 +95,9 @@ description: >-
      - 각 청크마다 `carrot_preview_translation_batch` (`allowEmpty: false`, **최신 `contextRevision`** 및 각 페이지 `revision` 포함) → `canApply: true`, `excludedChanges: 0` 확인 → 새 UUID `requestId`로 `carrot_apply_translation_batch` → `carrot_get_translation_batch` (`limit: 1, offset: 0`) 폴링으로 `completed`까지 대기.
    - **3-3. 작품/챕터 제목 변경** (변경안이 있는 경우, **순차 실행**):
      - `rename-work` (`preview → apply`) 완료 후 `rename-chapter` (`preview → apply`).
-   - **3-4. 대표 페이지 레이아웃 확인**:
-     - 대사가 많은 대표 페이지 2~3곳을 `carrot_render_page_preview` (`includeLayout: true`)로 확인해 `overflow: true` 여부만 보고.
+   - `carrot_render_page_preview` 오버플로 이미지 검증은 생략한다 (당근 앱의 자동 서식·말풍선 배치·자동 검수 단계에서 처리).
 4. 워커는 메인 채팅으로 **아래 압축 요약만** 반환한다 (전체 대사 원문은 반환하지 않는다):
-   - OCR 실행 페이지 수, 번역 저장 페이지/블록 수, 오버플로 결과
+   - OCR 실행 페이지 수, 번역 저장 페이지/블록 수
    - OCR 크롭 교정·말투 핵심 포인트 2~3개
    - 등록/갱신된 캐릭터·용어집 및 작품/챕터 제목 변경 내역
 

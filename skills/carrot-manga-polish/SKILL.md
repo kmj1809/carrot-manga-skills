@@ -12,7 +12,7 @@ description: >-
 당근(`carrot`) MCP에 저장된 만화 챕터의 대사를 **저비용·고품질**로 일괄 교정하는 워크플로우다.
 
 - **메인 채팅 (리모컨)**: 사용자 지시 접수, 대상 확인, 화별 워커 호출 및 최종 요약 보고만 담당 (대사 원문·크롭 이미지가 메인 채팅에 쌓이지 않음).
-- **챕터 전담 워커 (`carrot-polish-worker` — `Gemini Neon (Medium)` 또는 `inherit`)**: 화마다 **새 컨텍스트로 1회성 호출**되어 교정·제목 정리를 전담.
+- **챕터 전담 워커 (`carrot-polish-worker` — `Gemini Neon (Low)`)**: 화마다 **새 컨텍스트로 1회성 호출**되어 교정·제목 정리를 전담.
 - **하위 MCP 에이전트 (`carrot-fetcher` / `carrot-applier` — `Gemini Hydrogen (Low)`)**: MCP 데이터 수집, 배치 적용·폴링 전담.
 
 ---
@@ -30,7 +30,7 @@ description: >-
    - `EnableWriteTools: false`
 4. **화별 새 컨텍스트 격리 규칙 (핵심)**:
    - 교정할 챕터마다 기존 워커에 `send_message`로 이어 붙이지 말고, **반드시 `invoke_subagent`로 새 워커를 띄운다.**
-   - `Model`: 메인 채팅이 Neon이면 `"inherit"`, 메인이 경량 모델이면 `"Gemini Neon (Medium)"` (복잡한 화는 `"Gemini Neon (High)"`).
+   - `Model`: 기본 **`"Gemini Neon (Low)"`** (이미 번역된 대사 검수는 Low로 충분하며 추론 출력 토큰을 크게 절감. 초고난도 화만 `"Gemini Neon (Medium)"` 사용).
    - 여러 화를 한꺼번에 요청받은 경우, 당근 MCP 충돌을 막기 위해 **반드시 1화 완료 후 다음 화 워커를 순차 실행**한다.
 5. 워커에게 아래 **1~3단계 절차**와 대상 작품/챕터·사용자 지시사항을 전달하고, **핵심 결과 요약(3~5줄)**만 돌려받아 사용자에게 보고한다.
 
@@ -56,7 +56,8 @@ description: >-
 
 ## 2단계 (워커 내부): OCR 의심 구간 확인 & 교정안 작성 (`Neon`)
 
-1. `carrot-fetcher`가 플래그한 OCR 의심 블록(및 읽다 발견한 의심 블록)에 대해서만 `carrot_get_page_crop` (`rect: { x, y, w, h }`)으로 **해당 말풍선만 작게 크롭**해 원본 텍스트를 확인한다.
+1. `carrot-fetcher`가 플래그한 OCR 의심 블록 중 **문맥상 진짜 오인식·누락·효과음 확인이 꼭 필요한 핵심 블록(최대 3~4곳)만 엄선**해 `carrot_get_page_crop` (`rect: { x, y, w, h }`)으로 확인한다.
+   - **토큰 절감 핵심 규칙**: 크롭 호출을 여러 턴에 쪼개지 말고 **반드시 1턴에 병렬(최대 4개 동시 호출)로 한꺼번에** 확인하고, 이미지를 본 직후 바로 전체 교정안을 작성한다(추가 크롭 턴 반복 금지). 텍스트만으로 명백한 오타·직역은 크롭하지 않는다.
 2. `characters`와 `glossary`를 기준으로 전체 챕터의 교정안을 작성한다.
    - **작품(만화) 이름 & 각 화(챕터) 제목 번역·교정**:
      - **각 화(챕터) 제목**: 일본어·영어·파일명 원문 그대로이거나 번역투가 어색하면 자연스러운 한국어 제목으로 교정.
@@ -80,10 +81,10 @@ description: >-
    - 각 청크마다 `carrot_preview_translation_batch` (`allowEmpty: false`, `contextRevision` 및 각 페이지 `revision` 포함) 호출.
    - `canApply: true`와 `excludedChanges: 0` 확인 후, **새로운 UUID `requestId`**로 `carrot_apply_translation_batch` 호출.
    - `carrot_get_translation_batch`를 **`limit: 1, offset: 0`**으로 폴링해 `status: "completed"`까지 대기.
-   - 수정 블록이 많은 대표 페이지 2~3곳을 `carrot_render_page_preview` (`includeLayout: true`)로 확인해 `overflow: true` 여부만 보고.
+   - `carrot_render_page_preview` 오버플로 이미지 검증은 생략한다 (당근 앱의 자동 검수 및 육안 확인으로 대체하여 불필요한 이미지·턴 토큰 절감).
    - 작품 이름·챕터 제목 변경안이 있으면 `carrot_preview_library_change` → 새 UUID `requestId`로 `carrot_apply_library_change`를 **순차 실행**(`rename-work` → `rename-chapter`).
 4. 워커는 메인 채팅으로 **아래 압축 요약만** 반환한다 (전체 대사 원문은 반환하지 않는다):
-   - 총 수정 페이지/블록 수, 작품·챕터 제목 변경 내역, 오버플로 검증 결과
+   - 총 수정 페이지/블록 수, 작품·챕터 제목 변경 내역
    - 주요 변경 사항 핵심 예시 (① 캐릭터 말투 ② OCR·문맥 오역 ③ 용어·오타)
 
 ---
