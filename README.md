@@ -13,7 +13,7 @@ carrot-manga-skills/
 │   ├── carrot-manga-translate/
 │   │   └── SKILL.md            # 만화 초벌 번역·용어집·제목 정리 스킬 (Helium Medium 단일 워커)
 │   └── carrot-manga-sfx/
-│       ├── SKILL.md            # 효과음(SFX) 전용 번역 + FLUX 개별 원문 제거 스킬
+│       ├── SKILL.md            # 효과음(SFX) 전용 번역 + FLUX 개별 원문 제거 스킬 (Helium Low 단일 워커)
 │       └── extract_sfx.py      # 로컬 0토큰 효과음 후보 추출기 & OCR 실패 보완 시트 생성기
 ├── glossary/
 │   └── sfx-glossary.json       # 공용 만화 효과음 사전 (50개 항목, 히라가나/카타카나 변형 포함)
@@ -31,7 +31,7 @@ carrot-manga-skills/
    - 루비 뭉개짐·깨진 글자·문맥 불일치 등 진짜 의심되는 블록만 **0~4곳** 엄선해 **1턴에 병렬**로 크롭 확인합니다. (OCR이 깔끔하면 0장 생략)
 4. **효과음(SFX) 전용 0이미지토큰 OCR + `FLUX` 개별 제거 (`carrot-manga-sfx`)**
    - `carrot_run_selection_ocr`로 로컬 번역 LLM 없이 순수 로컬 OCR만 최대 20p/100개씩 일괄 실행하고, OCR 실패 칸만 라벨 모음 시트 1장으로 보완합니다.
-   - 사용자 표 확인을 거친 뒤 효과음 블록화(`materialize`) 및 새로 생성된 `blockId`만 `flux-klein`으로 개별 원문 제거합니다. (새 채팅 & 30개 이하는 직접 실행, 긴 채팅·31개 이상은 `Helium Low` 워커 격리)
+   - 매 화마다 독립된 단일 `Helium (Low)` 워커(`carrot-sfx-worker`)가 OCR·번역표 작성 후 대기하다가, 사용자 표 확인이 끝나면 `send_message`로 **같은 워커에서 이어서** `materialize` 및 `flux-klein` 개별 원문 제거까지 완결합니다. (별도 `applier` 서브에이전트 없음)
 5. **효과음 사전 검수 루프**
    - 번역한 효과음 목록을 `glossary/sfx-glossary.json`과 로컬 파이썬(0토큰)으로 대조해 신규 후보만 제안하고, 사용자 승인 후 사전에 반영합니다.
 

@@ -10,8 +10,7 @@
 - **`carrot-manga-sfx` 효과음 전용 스킬 및 `extract_sfx.py` 신설**:
   - 자동 `FX*` 후보 + 수동 `manualRegions`를 0토큰으로 추출(기존 대사 블록 중복 자동 제외).
   - `carrot_run_selection_ocr`로 느린 로컬 번역 LLM 없이 순수 로컬 OCR만 최대 20p/100개씩 일괄 실행(이미지 토큰 0), OCR 실패 칸만 라벨 모음 시트 1장으로 보완.
-  - 사용자 표 확인 게이트 후 `include`+`materialize` 적용 및 생성된 효과음 `blockId`만 `flux-klein` 개별 원문 제거 (기존 LAMA 말풍선 보존).
-  - 새 채팅 & 30개 이하는 직접 실행, 이미 대화가 긴 채팅·31개 이상은 1회성 `Helium (Low)` 워커로 격리 실행.
+  - 매 화마다 독립된 단일 `Helium (Low)` 워커(`carrot-sfx-worker`)가 OCR·번역표 작성 → 사용자 표 확인 대기 → `send_message`로 같은 워커에서 `materialize` + `flux-klein` 개별 원문 제거까지 완결 (별도 `applier` 서브에이전트 제거).
 - **경로 익명화 및 워크플로우 개선**:
   - 로컬 `extract_chapter.py`도 `Path.home()` 기반으로 통일.
   - 권장 작업 동선을 **말풍선 LAMA(`2+8` 선행) / 효과음 FLUX(`carrot-manga-sfx` 후행)** 분리 구조로 정리.
