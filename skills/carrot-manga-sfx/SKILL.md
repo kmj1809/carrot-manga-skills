@@ -58,7 +58,7 @@ description: >-
 1. 워커는 로컬 효과음 사전(`glossary/sfx-glossary.json`)과 작품 문맥을 기준으로 모든 효과음을 번역한다.
 2. **당근에 반영하거나 FLUX를 돌리기 전**, 워커는 아래 형식의 **확인 표**를 메인 채팅으로 반환하고 대기한다:
    - `페이지 | 후보 ID | 원문 | 번역안 | 사전 일치/비고`
-3. 메인 채팅은 표를 사용자에게 보여주고 승인·수정·제외 의견을 받는다.
+3. 메인 채팅은 표를 사용자에게 보여주며 **“승인 전 당근 `설정 → 이미지 · 원문 제거` 모델을 `FLUX Klein`으로 맞춰주세요”** 안내와 함께 승인·수정·제외 의견을 받는다.
 
 ---
 
@@ -71,12 +71,10 @@ description: >-
    - **3-1. 후보 승인 + 블록화 (`materialize`)**:
      - 페이지별로 `carrot_prepare_sound_effect_batch` (`review: include` → `apply`, 이어서 `materialize` → `apply`).
      - *GPU를 쓰지 않으므로 서로 다른 페이지 5~10페이지씩 병렬 호출해 턴 수를 최소화한다.* (`manual-*` 영역은 이미 포함 상태일 수 있으므로 `carrot_get_sound_effects` 확인 후 불필요한 `review` 생략 가능.)
-   - **3-2. 새로 생성된 효과음 블록만 `flux-klein` 원문 제거 (순차 실행 엄수)**:
-     - **페이지 내 효과음이 2개 이상이고 당근 설정 엔진이 `flux-klein`인 경우 (최적 경로)**:
-       - `carrot_preview_image_edit` (`command: { kind: "erase-blocks", blockIds: [<해당 페이지 새 효과음 blockId 전부, 최대 100개>], expectedEngine: "flux-klein", allowAssetDownloads: true, protectedAreas: [] }`) → `carrot_apply_image_edit`로 **한 페이지 효과음을 딱 1호출에 일괄 제거**한다.
-     - **페이지 내 효과음이 1개이거나, 당근 전역 설정 엔진이 `flux-klein`이 아니어서 `preview_image_edit`가 엔진 불일치를 반환하는 경우 (자동 폴백)**:
-       - `carrot_run_page_erasure` (`engine: "local"`, `localModel: "flux-klein"`, `blockId: <newBlockId>`, 최신 `revision`)로 개별 제거한다.
-     - **중요**: 당근 로컬 GPU는 병렬·예약 큐가 없으므로(`jobs.active` 거부), **원문 제거 실행은 반드시 1페이지/1작업씩 완료(`carrot_get_job`)를 확인한 뒤 다음으로 순차 실행**한다. 페이지 전체 `8. 원문 제거`는 기존 LAMA 기록을 리셋하므로 절대 쓰지 않는다.
+   - **3-2. 새로 생성된 효과음 블록만 `flux-klein` 원문 제거 (페이지 일괄 · 순차 실행 엄수)**:
+     - 모든 효과음 페이지에 **`carrot_preview_image_edit` (`command: { kind: "erase-blocks", blockIds: [<해당 페이지 새 효과음 blockId 전부, 최대 100개>], expectedEngine: "flux-klein", allowAssetDownloads: true, protectedAreas: [] }`) → `carrot_apply_image_edit`**를 사용해 **한 페이지 효과음을 딱 1호출에 일괄 제거**한다.
+     - 만약 당근 전역 설정 엔진이 `flux-klein`이 아니어서 엔진 불일치 오류가 나면, **1블록씩 개별 호출로 폴백하지 말고 즉시 중단**해 메인 채팅을 통해 사용자에게 `설정 → 원문 제거`를 **`FLUX Klein`으로 변경 요청**하고 대기한다. 사용자가 변경을 알리면 `send_message`로 같은 워커를 재개해 `erase-blocks`로 이어서 처리한다.
+     - **중요**: 당근 로컬 GPU는 병렬·예약 큐가 없으므로(`jobs.active` 거부), **원문 제거 실행은 반드시 1페이지씩 완료(`carrot_get_job`)를 확인한 뒤 다음 페이지로 순차 실행**한다. (FLUX는 30초 VRAM 캐시가 유지되어 2번째 페이지부터 재로딩 없이 즉시 실행된다.) 페이지 전체 `8. 원문 제거`는 기존 LAMA 기록을 리셋하므로 절대 쓰지 않는다.
 3. 워커는 반영된 효과음 블록 수, `flux-klein` 성공/실패 건수, 번역한 효과음 목록(`원문 → 번역`, 중복 제외)만 압축 요약해 메인 채팅에 반환한다.
 
 ---
