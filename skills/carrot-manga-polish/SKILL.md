@@ -45,20 +45,20 @@ description: >-
 2. **OCR 의심 구간 1턴 병렬 확인 (토큰 절감 핵심)**:
    - 깨진 글자·루비 뭉개짐·문맥 불일치 등 **진짜 이상한 블록만 0~4곳** 엄선한다 (전부 자연스러우면 0장 생략, 텍스트만으로 명백한 오타·직역은 크롭 금지).
    - 크롭이 필요할 때는 여러 턴에 쪼개지 말고 **반드시 1턴에 병렬(`carrot_get_page_crop`, `rect: { x, y, w, h }`)로 한꺼번에** 확인한다 (추가 크롭 턴 반복 금지).
-   - 같은 턴에 `carrot_get_work_context`를 함께 호출해 최신 `contextRevision`을 확보한다. (수정 대상 페이지들의 최신 `revision`도 `carrot_get_chapter` 또는 해당 페이지만 `carrot_get_page_blocks`로 최소 조회한다.)
+   - 같은 턴에 `carrot_get_work_context`와 `carrot_get_chapter` (`limit: 100`, 100페이지 초과 시 페이지네이션)를 함께 호출해 최신 `contextRevision` 및 수정 대상 페이지들의 `revision`을 확보한다.
 3. 만약 당근 MCP 인증 오류(`oauth2: invalid_target` 등)나 도구 미노출이 발생하면 즉시 중단하고 부모에게 인증 만료를 보고한다.
 
 ---
 
 ## 2단계 (워커 내부): 교정안 작성 및 배치 적용
 
-1. `characters`, `glossary`, 효과음 사전 기준(`뷰웃`/`븃` 유지, `ビュルブッ` → `뷰릇`)을 바탕으로 교정안을 작성한다.
+1. `characters`, `glossary`, 로컬 효과음 사전(`glossary/sfx-glossary.json`, `뷰웃`/`븃` 유지, `ビュルブッ` → `뷰릇`)을 바탕으로 교정안을 작성한다.
    - **작품(만화) 이름 & 각 화(챕터) 제목**:
      - **각 화 제목**: 외국어·파일명 원문이거나 어색하면 자연스러운 한국어로 교정.
      - **작품 이름**: `group:...`, `artist:...`, 외국어 원문 등이면 **`[작가명] 만화이름`** 형식(영문 로마자 작가명, 단편=챕터제목, 시리즈=어울리는 시리즈명). 이미 정리되어 있으면 유지.
    - **캐릭터 말투 통일 · 오역/직역/오타 교정 · 말풍선 분량 유지 · 최소 변경 원칙**.
 2. **배치 적용 (단일 워커 직접 저장)**:
-   - 25페이지 단위 청크로 직접 저장한다:
+   - 최대 50페이지(1,000블록) 단위 청크로 직접 저장한다:
      1. 각 청크마다 `carrot_preview_translation_batch` (`allowEmpty: false`, `contextRevision` 및 수정 페이지 `revision` 포함) → `canApply: true`, `excludedChanges: 0` 확인.
      2. 새 UUID `requestId`로 `carrot_apply_translation_batch` 호출.
      3. `carrot_get_translation_batch` (`limit: 1, offset: 0`) 폴링으로 `status: "completed"` 확인.

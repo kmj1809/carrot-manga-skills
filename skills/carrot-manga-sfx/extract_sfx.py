@@ -3,8 +3,11 @@
 Local CarrotMangaTranslator SFX candidate extractor & fallback contact-sheet builder.
 Reads chapter.json directly from disk (0 MCP calls, 0 tokens):
 - Lists chapters with SFX candidate counts (--list)
-- Extracts unresolved auto (FX*) + manual (manual-*) SFX regions in original pixel coords,
-  filtering out overlaps with existing text blocks (--chapter <id> --out <path>)
+- Mirrors Carrot's resolvePendingSoundEffectReviewRegions logic:
+  * skips resolvedRegions & dismissedRegionIds
+  * applies regionOverrides user-edited bboxes
+  * preserves user-reviewed (manualRegions / regionOverrides) even when overlapping blocks,
+    flagging allowOverlap=true when materialize needs it
 - Optionally builds a labeled contact sheet image ONLY for OCR-failed/empty items (--sheet)
 """
 import argparse
@@ -16,9 +19,13 @@ from pathlib import Path
 DEFAULT_WORKS_DIR = Path(
     os.environ.get(
         "CARROT_WORKS_DIR",
-        str(Path.home() / r"AppData\Local\Programs\carrot-manga-translator\data\library\works"),
+        str(Path.home() / "AppData" / "Local" / "Programs" / "carrot-manga-translator" / "data" / "library" / "works"),
     )
 )
+
+# Mirrors src/shared/soundEffectReview.ts in CarrotMangaTranslator
+REGION_OVERLAP_HIDE_RATIO = 0.16
+BLOCK_OVERLAP_HIDE_RATIO = 0.40
 
 
 def load_json(path: Path):
@@ -28,28 +35,33 @@ def load_json(path: Path):
         return json.load(f)
 
 
-def iou(a: dict, b: dict) -> float:
-    x1 = max(a["x"], b["x"])
-    y1 = max(a["y"], b["y"])
-    x2 = min(a["x"] + a["w"], b["x"] + b["w"])
-    y2 = min(a["y"] + a["h"], b["y"] + b["h"])
-    inter = max(0.0, x2 - x1) * max(0.0, y2 - y1)
-    if inter <= 0:
-        return 0.0
-    area = a["w"] * a["h"] + b["w"] * b["h"] - inter
-    return inter / area if area > 0 else 0.0
+def intersection_area(a: dict, b: dict) -> float:
+    x1 = max(float(a["x"]), float(b["x"]))
+    y1 = max(float(a["y"]), float(b["y"]))
+    x2 = min(float(a["x"]) + float(a["w"]), float(b["x"]) + float(b["w"]))
+    y2 = min(float(a["y"]) + float(a["h"]), float(b["y"]) + float(b["h"]))
+    return max(0.0, x2 - x1) * max(0.0, y2 - y1)
 
 
-def find_chapter(chapter_id: str):
-    for ch_json in DEFAULT_WORKS_DIR.rglob("chapter.json"):
+def region_conflicts_with_block(region_bb: dict, block_bb: dict) -> bool:
+    inter = intersection_area(region_bb, block_bb)
+    if inter <= 0.0:
+        return False
+    r_area = max(1.0, float(region_bb["w"]) * float(region_bb["h"]))
+    b_area = max(1.0, float(block_bb["w"]) * float(block_bb["h"]))
+    return (inter / r_area >= REGION_OVERLAP_HIDE_RATIO) or (inter / b_area >= BLOCK_OVERLAP_HIDE_RATIO)
+
+
+def find_chapter(works_dir: Path, chapter_id: str):
+    for ch_json in works_dir.rglob("chapter.json"):
         if ch_json.parent.name == chapter_id:
             return ch_json.parent
     return None
 
 
-def cmd_list():
+def cmd_list(works_dir: Path):
     rows = []
-    for ch_json in DEFAULT_WORKS_DIR.rglob("chapter.json"):
+    for ch_json in works_dir.rglob("chapter.json"):
         data = load_json(ch_json)
         if not data:
             continue
@@ -57,10 +69,11 @@ def cmd_list():
         auto_n = sum(len((pg.get("soundEffectReview") or {}).get("regions") or []) for pg in pages)
         man_n = sum(len((pg.get("soundEffectReview") or {}).get("manualRegions") or []) for pg in pages)
         res_n = sum(len((pg.get("soundEffectReview") or {}).get("resolvedRegions") or []) for pg in pages)
+        dis_n = sum(len((pg.get("soundEffectReview") or {}).get("dismissedRegionIds") or []) for pg in pages)
         if auto_n or man_n or res_n:
-            rows.append((ch_json.parent.name, data.get("title") or ch_json.parent.name, len(pages), auto_n, man_n, res_n))
-    for cid, title, pcnt, auto_n, man_n, res_n in rows:
-        print(f"{cid} | {title} | pages={pcnt} | auto={auto_n} manual={man_n} resolved={res_n}")
+            rows.append((ch_json.parent.name, data.get("title") or ch_json.parent.name, len(pages), auto_n, man_n, res_n, dis_n))
+    for cid, title, pcnt, auto_n, man_n, res_n, dis_n in rows:
+        print(f"{cid} | {title} | pages={pcnt} | auto={auto_n} manual={man_n} resolved={res_n} dismissed={dis_n}")
 
 
 def extract_candidates(ch_dir: Path):
@@ -69,16 +82,20 @@ def extract_candidates(ch_dir: Path):
     total = 0
     skipped_overlap = 0
     skipped_resolved = 0
+    skipped_dismissed = 0
 
     for idx, pg in enumerate(data.get("pages") or []):
         name = pg.get("fileName") or pg.get("name") or f"page-{idx}"
         sr = pg.get("soundEffectReview") or {}
         resolved_ids = {r.get("regionId") for r in (sr.get("resolvedRegions") or []) if r.get("regionId")}
-        excluded_ids = {
-            o.get("regionId")
+        dismissed_ids = set(sr.get("dismissedRegionIds") or [])
+        overrides = {
+            o.get("regionId"): o.get("bbox")
             for o in (sr.get("regionOverrides") or [])
-            if o.get("action") == "exclude" or o.get("excluded") is True
+            if o.get("regionId") and o.get("bbox")
         }
+        manual_regions = sr.get("manualRegions") or []
+        user_reviewed = set(overrides.keys()) | {r.get("id") for r in manual_regions if r.get("id")}
 
         img_w = pg.get("width") or 0
         img_h = pg.get("height") or 0
@@ -89,36 +106,46 @@ def extract_candidates(ch_dir: Path):
                 with Image.open(img_path) as im:
                     img_w, img_h = im.size
 
+        blocks = [b for b in (pg.get("blocks") or []) if b.get("bbox")]
+        non_sound_blocks = [b for b in blocks if b.get("textRole") != "sound"]
+
         raw_items = []
         for r in sr.get("regions") or []:
-            raw_items.append(("auto", r))
-        for r in sr.get("manualRegions") or []:
-            raw_items.append(("manual", r))
+            rid = r.get("id")
+            bb = overrides.get(rid) or r.get("bbox")
+            raw_items.append(("auto", rid, bb))
+        for r in manual_regions:
+            raw_items.append(("manual", r.get("id"), r.get("bbox")))
 
         targets = []
-        for kind, r in raw_items:
-            rid = r.get("id")
+        for kind, rid, bb in raw_items:
+            if not rid or not bb:
+                continue
             if rid in resolved_ids:
                 skipped_resolved += 1
                 continue
-            if rid in excluded_ids:
+            if rid in dismissed_ids:
+                skipped_dismissed += 1
                 continue
-            bb = r.get("bbox")
-            if not bb:
-                continue
-            # Check overlap with existing blocks
-            if any(iou(bb, b.get("bbox", {})) > 0.1 for b in (pg.get("blocks") or []) if b.get("bbox")):
+
+            # Auto regions (not user-reviewed) that conflict with non-sound blocks are hidden by Carrot
+            if rid not in user_reviewed and any(region_conflicts_with_block(bb, b["bbox"]) for b in non_sound_blocks):
                 skipped_overlap += 1
                 continue
+
+            # materializeSoundEffects requires allowOverlap=true if conflicting with ANY existing block
+            needs_allow_overlap = any(region_conflicts_with_block(bb, b["bbox"]) for b in blocks)
+
             rect = {
-                "x": round(bb["x"] / 1000.0 * img_w, 1),
-                "y": round(bb["y"] / 1000.0 * img_h, 1),
-                "w": round(bb["w"] / 1000.0 * img_w, 1),
-                "h": round(bb["h"] / 1000.0 * img_h, 1),
+                "x": round(float(bb["x"]) / 1000.0 * img_w, 1),
+                "y": round(float(bb["y"]) / 1000.0 * img_h, 1),
+                "w": round(float(bb["w"]) / 1000.0 * img_w, 1),
+                "h": round(float(bb["h"]) / 1000.0 * img_h, 1),
             }
             targets.append({
                 "regionId": rid,
                 "sourceKind": kind,
+                "allowOverlap": needs_allow_overlap,
                 "sourceRect": rect,
             })
             total += 1
@@ -139,6 +166,7 @@ def extract_candidates(ch_dir: Path):
         "totalCandidates": total,
         "skippedOverlap": skipped_overlap,
         "skippedResolved": skipped_resolved,
+        "skippedDismissed": skipped_dismissed,
         "pages": pages_out,
     }
 
@@ -192,7 +220,8 @@ def make_sheet(ch_dir: Path, extracted: dict, out_path: Path, filter_keys: set[s
 
 
 def main():
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description="Extract CarrotMangaTranslator SFX candidates locally.")
+    ap.add_argument("--works-dir", type=Path, default=DEFAULT_WORKS_DIR)
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--chapter", type=str)
     ap.add_argument("--out", type=str)
@@ -201,13 +230,13 @@ def main():
     args = ap.parse_args()
 
     if args.list:
-        cmd_list()
+        cmd_list(args.works_dir)
         return
 
     if not args.chapter:
         ap.error("--chapter is required unless --list is set")
 
-    ch_dir = find_chapter(args.chapter)
+    ch_dir = find_chapter(args.works_dir, args.chapter)
     if not ch_dir:
         raise SystemExit(f"Chapter not found: {args.chapter}")
 
@@ -218,7 +247,8 @@ def main():
         out_p.write_text(json.dumps(extracted, ensure_ascii=False, indent=2), encoding="utf-8")
         print(
             f"Extracted {extracted['totalCandidates']} candidates across {len(extracted['pages'])} pages "
-            f"(skippedOverlap={extracted['skippedOverlap']}, skippedResolved={extracted['skippedResolved']}) -> {out_p}"
+            f"(skippedOverlap={extracted['skippedOverlap']}, skippedResolved={extracted['skippedResolved']}, "
+            f"skippedDismissed={extracted['skippedDismissed']}) -> {out_p}"
         )
     else:
         print(json.dumps(extracted, ensure_ascii=False, indent=2))

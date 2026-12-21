@@ -47,7 +47,7 @@ description: >-
 2. **OCR 의심 구간 1턴 병렬 확인 (토큰 절감 핵심)**:
    - 깨진 글자·루비 뭉개짐·문맥 불일치 등 **진짜 이상한 블록만 0~4곳** 엄선한다 (OCR이 전부 자연스럽게 읽히면 0장 생략).
    - 크롭이 필요할 때는 여러 턴에 쪼개지 말고 **반드시 1턴에 병렬(`carrot_get_page_crop`, `rect: { x, y, w, h }`)로 한꺼번에** 확인한다 (추가 크롭 턴 반복 금지).
-   - 같은 턴에 `carrot_get_work_context`와 `carrot_get_chapter`를 호출해 최신 `contextRevision` 및 각 페이지 `revision`을 확보한다.
+   - 같은 턴에 `carrot_get_work_context`와 `carrot_get_chapter` (`limit: 100`, 100페이지 초과 시 페이지네이션)를 호출해 최신 `contextRevision` 및 각 페이지 `revision`을 확보한다.
 3. 만약 당근 MCP 인증 오류(`oauth2: invalid_target` 등)나 도구 미노출이 발생하면 즉시 중단하고 부모에게 인증 만료를 보고한다.
 
 ---
@@ -73,7 +73,7 @@ description: >-
 1. **적용 순서 (단일 워커 직접 저장, 엄수)**:
    - **3-1. `work_context` 먼저 적용** (변경안이 있는 경우):
      - `carrot_preview_context_edit` → `carrot_apply_context_proposal` (`proposalId`, `selectedChangeIds`, 새 UUID `requestId`)로 저장하고 **최신 `contextRevision`** 확보.
-   - **3-2. 번역 배치 적용** (최대 25페이지 청크 순차 실행):
+   - **3-2. 번역 배치 적용** (최대 50페이지 / 1,000블록 청크 순차 실행):
      - 각 청크마다 `carrot_preview_translation_batch` (`allowEmpty: false`, **최신 `contextRevision`** 및 각 페이지 `revision` 포함) → `canApply: true`, `excludedChanges: 0` 확인 → 새 UUID `requestId`로 `carrot_apply_translation_batch` → `carrot_get_translation_batch` (`limit: 1, offset: 0`) 폴링으로 `completed`까지 대기.
    - **3-3. 작품/챕터 제목 변경** (변경안이 있는 경우, 순차 실행):
      - `rename-work` (`preview → apply`) 완료 후 `rename-chapter` (`preview → apply`).

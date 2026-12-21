@@ -4,6 +4,17 @@
 
 ---
 
+## v1.7 — 당근 MCP 스키마·원본 소스 대조 감사 기반 버그 수정 및 배치 최적화
+- **`extract_sfx.py` 당근 원본(`soundEffectReview.ts`) 로직 1:1 정합화**:
+  - SFX 창에서 제외한 `dismissedRegionIds` 필터링 추가 및 사용자가 수정한 `regionOverrides[].bbox` 좌표 반영.
+  - 사용자 수정/수동 추가(`regionOverrides`, `manualRegions`) 영역이 기존 대사 박스와 겹쳐도 누락되지 않도록 보존하고, `materialize`에 필요한 `allowOverlap` 플래그를 자동 계산해 출력 (`--works-dir` CLI 옵션 추가).
+- **`carrot-manga-sfx` MCP 호출 절반 축소 및 스키마 오류 수정**:
+  - 대기(`pending`) 상태 효과음 후보에 불필요했던 `review: include` 단계를 제거하고 곧바로 `materialize`를 실행하도록 단순화.
+  - `carrot_get_sound_effects`에서 `reviewRevision` 확보, `materialize` 후 갱신된 최신 `revision` 전달, `carrot_apply_image_edit` 완료 폴링 도구를 `carrot_get_image_edit`로 교정.
+- **전체 스킬 배치·조회 턴 절감**:
+  - `carrot-manga-translate`, `carrot-manga-polish`의 번역 배치 청크 크기를 `25페이지` → **`50페이지 (최대 1,000블록)`**로 상향(배치 턴 수 50% 절감).
+  - 3개 스킬 모두 `carrot_get_chapter`에 `limit: 100` 명시, `carrot-manga-polish`에 공용 효과음 사전 경로 표기 통일.
+
 ## v1.6 — `Gemini Helium` 전면 전환, 단일 워커 단순화 & `carrot-manga-sfx` 신설
 - **`Gemini Helium` 전면 전환 & `Hydrogen` 제거**:
   - `carrot-manga-translate` 및 `carrot-manga-polish`의 기본 워커를 **`Gemini Helium (Medium)` 단일 워커**로 통일해 쿼터 소모를 크게 절감하고, 중복 MCP 스키마 로딩을 유발하던 100p+ Applier 분기를 제거해 구조를 단순화.

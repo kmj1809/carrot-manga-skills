@@ -44,7 +44,7 @@ description: >-
 ## 1단계 (워커 내부): 로컬 OCR 일괄 실행 (`carrot_run_selection_ocr`, 이미지 토큰 0)
 
 1. 추출된 `<scratch>/sfx_<chapterId>.json`을 `read_file`로 읽는다.
-2. `carrot_get_work_context`와 `carrot_get_chapter_review`로 최신 `contextRevision` 및 효과음 대상 페이지들의 `revision`을 확보한다.
+2. `carrot_get_work_context`와 `carrot_get_chapter` (`limit: 100`, 100페이지 초과 시 페이지네이션)로 최신 `contextRevision` 및 효과음 대상 페이지들의 `revision`을 확보한다.
 3. 효과음 후보들을 **최대 효과음 20페이지 / 100개 타깃** 청크로 묶어 `carrot_run_selection_ocr` (`allowAssetDownloads: true`, `targets: [{ kind: "region", regionId, sourceRect }]`)을 순차 호출한다.
    - 로컬 번역 LLM은 실행되지 않고 순수 로컬 OCR만 돌아가며, `8. 원문 제거` 후에도 원본 이미지에서 읽는다.
 4. 각 청크마다 `carrot_get_job` 폴링으로 완료 확인 후 `carrot_get_selection_analysis`로 OCR 텍스트를 조회한다.
@@ -68,13 +68,15 @@ description: >-
    - 사용자 승인 후 **새 워커를 띄우지 말고** 기존 `carrot-sfx-worker`에 `send_message`로 최종 확정 목록을 전달해 **첫 최대 50개 효과음 페이지**를 실행시킨다.
    - 확정 대상이 **효과음 51페이지 이상**이면, 워커 1번이 첫 50페이지를 마치고 `kill`된 뒤 남은 구간을 **효과음 50페이지 단위**로 새 `carrot-sfx-worker` (`Gemini Helium (Low)`)에 확정 번역 목록만 전달해 순차 완결하고 즉시 `kill`한다.
 2. **워커 실행 순서 (기존 LAMA 말풍선 100% 보존)**:
-   - **3-1. 후보 승인 + 블록화 (`materialize`)**:
-     - 페이지별로 `carrot_prepare_sound_effect_batch` (`review: include` → `apply`, 이어서 `materialize` → `apply`).
-     - *GPU를 쓰지 않으므로 서로 다른 페이지 5~10페이지씩 병렬 호출해 턴 수를 최소화한다.* (`manual-*` 영역은 이미 포함 상태일 수 있으므로 `carrot_get_sound_effects` 확인 후 불필요한 `review` 생략 가능.)
+   - **3-1. 블록화 (`materialize` 바로 실행 — `review: include` 생략)**:
+     - 먼저 대상 페이지들에 `carrot_get_sound_effects` (`offset: 0, limit: 25`)를 호출해 각 페이지의 최신 `revision`과 **`reviewRevision`**을 확보한다.
+     - 대기(`pending`) 상태인 `FX*`/`manual-*` 후보는 별도 `review: include` 없이 **곧바로 `carrot_prepare_sound_effect_batch` (`revision`, `reviewRevision`, `contextRevision`, `command: { kind: "materialize", entries: [{ regionId, sourceText, translatedText, allowOverlap }] }`) → `carrot_apply_sound_effect_batch` → `carrot_get_sound_effect_batch` (`offset: 0, limit: 10`)**로 블록화한다. (`allowOverlap`은 추출 JSON의 값을 그대로 사용)
+     - *GPU를 쓰지 않으므로 서로 다른 페이지 5~10페이지씩 병렬 호출해 턴 수를 최소화한다.*
+     - `materialize` 완료 응답에서 **새로 생성된 효과음 `blockId` 목록과 갱신된 페이지 `revision`**을 기록해 둔다.
    - **3-2. 새로 생성된 효과음 블록만 `flux-klein` 원문 제거 (페이지 일괄 · 순차 실행 엄수)**:
-     - 모든 효과음 페이지에 **`carrot_preview_image_edit` (`command: { kind: "erase-blocks", blockIds: [<해당 페이지 새 효과음 blockId 전부, 최대 100개>], expectedEngine: "flux-klein", allowAssetDownloads: true, protectedAreas: [] }`) → `carrot_apply_image_edit`**를 사용해 **한 페이지 효과음을 딱 1호출에 일괄 제거**한다.
+     - 모든 효과음 페이지에 3-1단계에서 **갱신된 최신 `revision`**으로 **`carrot_preview_image_edit` (`command: { kind: "erase-blocks", blockIds: [<해당 페이지 새 효과음 blockId 전부, 최대 100개>], expectedEngine: "flux-klein", allowAssetDownloads: true, protectedAreas: [] }`) → `carrot_apply_image_edit`**를 사용해 **한 페이지 효과음을 딱 1호출에 일괄 제거**한다.
      - 만약 당근 전역 설정 엔진이 `flux-klein`이 아니어서 엔진 불일치 오류가 나면, **1블록씩 개별 호출로 폴백하지 말고 즉시 중단**해 메인 채팅을 통해 사용자에게 `설정 → 원문 제거`를 **`FLUX Klein`으로 변경 요청**하고 대기한다. 사용자가 변경을 알리면 `send_message`로 같은 워커를 재개해 `erase-blocks`로 이어서 처리한다.
-     - **중요**: 당근 로컬 GPU는 병렬·예약 큐가 없으므로(`jobs.active` 거부), **원문 제거 실행은 반드시 1페이지씩 완료(`carrot_get_job`)를 확인한 뒤 다음 페이지로 순차 실행**한다. (FLUX는 30초 VRAM 캐시가 유지되어 2번째 페이지부터 재로딩 없이 즉시 실행된다.) 페이지 전체 `8. 원문 제거`는 기존 LAMA 기록을 리셋하므로 절대 쓰지 않는다.
+     - **중요**: 당근 로컬 GPU는 병렬·예약 큐가 없으므로(`jobs.active` 거부), **원문 제거 실행은 반드시 1페이지씩 완료(`carrot_get_image_edit`, `offset: 0, limit: 1`)를 확인한 뒤 다음 페이지로 순차 실행**한다. (FLUX는 30초 VRAM 캐시가 유지되어 2번째 페이지부터 재로딩 없이 즉시 실행된다.) 페이지 전체 `8. 원문 제거`는 기존 LAMA 기록을 리셋하므로 절대 쓰지 않는다.
 3. 워커는 반영된 효과음 블록 수, `flux-klein` 성공/실패 건수, 번역한 효과음 목록(`원문 → 번역`, 중복 제외)만 압축 요약해 메인 채팅에 반환한다.
 
 ---
