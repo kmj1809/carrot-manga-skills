@@ -30,8 +30,8 @@ carrot-manga-skills/
 3. **1턴 병렬 크롭 확인 (`0~4곳`)**
    - 루비 뭉개짐·깨진 글자·문맥 불일치 등 진짜 의심되는 블록만 **0~4곳** 엄선해 **1턴에 병렬**로 크롭 확인합니다. (OCR이 깔끔하면 0장 생략)
 4. **효과음(SFX) 전용 0이미지토큰 OCR + `FLUX` 개별 제거 (`carrot-manga-sfx`)**
-   - `carrot_run_selection_ocr`로 로컬 번역 LLM 없이 순수 로컬 OCR만 최대 20p/100개씩 일괄 실행하고, OCR 실패 칸만 라벨 모음 시트 1장으로 보완합니다.
-   - 매 화마다 독립된 단일 `Helium (Low)` 워커(`carrot-sfx-worker`)가 OCR·번역표 작성 후 대기하다가, 사용자 표 확인이 끝나면 `send_message`로 **같은 워커에서 이어서** `materialize` 및 `flux-klein` 개별 원문 제거까지 완결합니다. (별도 `applier` 서브에이전트 없음)
+   - `carrot_run_selection_ocr`로 로컬 번역 LLM 없이 순수 로컬 OCR만 효과음 20페이지/100개씩 일괄 실행하고, OCR 실패 칸만 1턴 크롭으로 보완합니다.
+   - 개수에 따른 분기 없이 항상 동일한 루트로 동작합니다: 사용자 표 확인(1회) 후 `send_message`로 같은 `Helium (Low)` 워커에서 `materialize` 및 `flux-klein` 원문 제거(`carrot_preview_image_edit`의 `erase-blocks`로 페이지당 최대 100블록 한 방 제거, 설정 불일치/단일 블록 시 `localModel: "flux-klein"` 자동 폴백)까지 완결합니다. (효과음 51페이지 이상 초대형 화만 50페이지 단위 워커 분할)
 5. **효과음 사전 검수 루프**
    - 번역한 효과음 목록을 `glossary/sfx-glossary.json`과 로컬 파이썬(0토큰)으로 대조해 신규 후보만 제안하고, 사용자 승인 후 사전에 반영합니다.
 

@@ -9,8 +9,9 @@
   - `carrot-manga-translate` 및 `carrot-manga-polish`의 기본 워커를 **`Gemini Helium (Medium)` 단일 워커**로 통일해 쿼터 소모를 크게 절감하고, 중복 MCP 스키마 로딩을 유발하던 100p+ Applier 분기를 제거해 구조를 단순화.
 - **`carrot-manga-sfx` 효과음 전용 스킬 및 `extract_sfx.py` 신설**:
   - 자동 `FX*` 후보 + 수동 `manualRegions`를 0토큰으로 추출(기존 대사 블록 중복 자동 제외).
-  - `carrot_run_selection_ocr`로 느린 로컬 번역 LLM 없이 순수 로컬 OCR만 최대 20p/100개씩 일괄 실행(이미지 토큰 0), OCR 실패 칸만 라벨 모음 시트 1장으로 보완.
-  - 매 화마다 독립된 단일 `Helium (Low)` 워커(`carrot-sfx-worker`)가 OCR·번역표 작성 → 사용자 표 확인 대기 → `send_message`로 같은 워커에서 `materialize` + `flux-klein` 개별 원문 제거까지 완결 (별도 `applier` 서브에이전트 제거).
+  - `carrot_run_selection_ocr`로 느린 로컬 번역 LLM 없이 순수 로컬 OCR만 효과음 20페이지/100개씩 일괄 실행(이미지 토큰 0), OCR 실패 칸만 1턴 크롭 보완.
+  - 개수 무관 일관된 단일 루트: 사용자 표 확인(1회) 후 `send_message`로 같은 `Helium (Low)` 워커에서 `materialize`(병렬) 및 `flux-klein` 원문 제거(순차) 완결.
+  - `carrot_preview_image_edit(erase-blocks)`로 한 페이지 최대 100블록을 1호출로 일괄 제거(기존 LAMA 배경 100% 보존, 엔진 설정 불일치/단일 블록 시 `carrot_run_page_erasure(localModel="flux-klein")` 자동 폴백), 효과음 51페이지 이상 초대형 화는 50페이지 단위 워커 분할로 $N^2$ 컨텍스트 폭증 방지.
 - **경로 익명화 및 워크플로우 개선**:
   - 로컬 `extract_chapter.py`도 `Path.home()` 기반으로 통일.
   - 권장 작업 동선을 **말풍선 LAMA(`2+8` 선행) / 효과음 FLUX(`carrot-manga-sfx` 후행)** 분리 구조로 정리.
