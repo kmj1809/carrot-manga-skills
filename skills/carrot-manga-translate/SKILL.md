@@ -3,20 +3,16 @@ name: carrot-manga-translate
 description: >-
   당근(Carrot) MCP를 통해 만화 챕터의 초벌 번역을 처음부터 끝까지 수행할 때 사용한다.
   로컬 파이썬 스크립트로 chapter.json에서 원문·용어집·크롭 좌표를 0토큰으로 추출하고,
-  매 화마다 독립된 새 컨텍스트의 Neon Medium 워커가 핵심 크롭 확인과 초벌 번역·용어집 설계를 수행한다.
-  (저장 대상이 100페이지 이상(배치 4회 이상)인 초대형 화만 배치 저장·폴링을 Hydrogen Applier에 위임한다.)
+  매 화마다 독립된 새 컨텍스트의 단일 Helium Medium 워커가 핵심 크롭 확인·초벌 번역·용어집 설계·저장을 완결한다.
   사용자가 "당근 번역해줘", "만화 번역", "초벌 번역", "OCR 후 번역", "젬마 대신 번역" 등을 요청할 때 활성화한다.
 ---
 
-# Carrot Manga Full Translation (로컬 0토큰 추출 + 화별 Neon Medium 워커)
+# Carrot Manga Full Translation (로컬 0토큰 추출 + 화별 Helium Medium 워커)
 
 로컬 LLM(Gemma 등) 대신 안티그래비티가 **초벌 번역 + 등장인물·용어집 등록 + 작품/챕터 제목 정리**까지 한 번에 끝내는 워크플로우다.
 
 - **메인 채팅 (리모컨)**: 로컬 파이썬 스크립트로 대상 조회 및 원문 추출(0토큰), 화별 워커 호출, 완료 후 워커 정리 및 최종 요약 보고만 담당.
-- **챕터 전담 워커 (`carrot-translate-worker` — `Gemini Neon (Medium)`)**: 화마다 **새 컨텍스트로 1회성 호출**되어 OCR 크롭 확인·전체 초벌 번역·용어집/제목 설계를 전담.
-- **조건부 보조 에이전트 (`Gemini Hydrogen (Low)`)**:
-  - **저장 대상 99페이지 이하 (배치 1~3회)**: 보조 에이전트 없이 워커가 직접 저장하고 종료(서브에이전트 1개 완결).
-  - **저장 대상 100페이지 이상 (배치 4회 이상)**: 배치 저장·폴링 노가다만 `carrot-applier` (`Gemini Hydrogen (Low)`)에 위임.
+- **챕터 전담 단일 워커 (`carrot-translate-worker` — `Gemini Helium (Medium)`)**: 화마다 **새 컨텍스트로 1회성 호출**되어 OCR 크롭 확인·전체 초벌 번역·용어집/제목 설계·배치 저장까지 서브에이전트 1개로 완결.
 
 ---
 
@@ -35,18 +31,18 @@ description: >-
    ```
 5. `define_subagent`로 `carrot-translate-worker`를 정의한다 (이미 존재하면 그대로 사용).
    - `EnableMCPTools: true`
-   - `EnableSubagentTools: true` (100페이지 이상 배치 저장 시 `carrot-applier` 호출용)
+   - `EnableSubagentTools: false`
    - `EnableWriteTools: false`
 6. **화별 새 컨텍스트 격리 규칙**:
    - 번역할 챕터마다 기존 워커를 재사용하지 말고 **반드시 `invoke_subagent`로 새 워커를 띄운다.**
-   - `Model`: 기본 **`"Gemini Neon (Medium)"`** (매우 길거나 복잡한 화는 `"Gemini Neon (High)"`).
+   - `Model`: 기본 **`"Gemini Helium (Medium)"`** (매우 길거나 복잡한 화는 `"Gemini Helium (High)"`).
    - 같은 시리즈의 여러 화는 **1화 완료 → 워커 `kill` → 다음 화 순차 실행**한다. (서로 다른 작품은 최대 2개까지 병렬 가능)
 
 ---
 
-## 1단계 (워커 내부): 추출 파일 읽기 & 1턴 병렬 크롭 확인 (`Neon Medium`)
+## 1단계 (워커 내부): 추출 파일 읽기 & 1턴 병렬 크롭 확인 (`Helium Medium`)
 
-1. 추출된 `<scratch>/translate_<chapterId>.md`를 `read_file`로 한 번에 읽는다. (`Hydrogen Fetcher`를 별도로 띄우지 않는다.)
+1. 추출된 `<scratch>/translate_<chapterId>.md`를 `read_file`로 한 번에 읽는다. (별도 Fetcher 워커를 띄우지 않는다.)
    - *(만약 일부 페이지만 OCR이 비어 있다면, 워커가 `carrot_prepare_workflow` (`stages: [{ kind: "ocr", allowAssetDownloads: true }]`, **한 번에 최대 50페이지 일괄 — 10페이지 이하 소규모 분할 절대 금지**) → `carrot_run_workflow` 완료 후 해당 페이지만 `carrot_get_page_blocks`로 읽는다.)*
 2. **OCR 의심 구간 1턴 병렬 확인 (토큰 절감 핵심)**:
    - 깨진 글자·루비 뭉개짐·문맥 불일치 등 **진짜 이상한 블록만 0~4곳** 엄선한다 (OCR이 전부 자연스럽게 읽히면 0장 생략).
@@ -56,7 +52,7 @@ description: >-
 
 ---
 
-## 2단계 (워커 내부): 일괄 번역 + 용어집·제목 설계 (`Neon Medium`)
+## 2단계 (워커 내부): 일괄 번역 + 용어집·제목 설계 (`Helium Medium`)
 
 1. 필요 시 로컬 효과음 사전(`glossary/sfx-glossary.json`, `뷰웃`/`븃` 유지, `ビュルブッ` → `뷰릇`) 기준을 준수한다.
 2. 챕터 전체 스토리를 파악한 뒤 한 번에 아래 3가지를 설계한다:
@@ -74,10 +70,7 @@ description: >-
 
 ## 3단계 (워커 내부): 컨텍스트 저장 → 번역 배치 적용 → 제목 변경
 
-1. **저장 경로 분기 (서브에이전트 최소화)**:
-   - **번역 저장 99페이지 이하 (배치 1~3회)**: **`carrot-applier`를 띄우지 않고 워커가 직접** 아래 순서를 실행한다.
-   - **번역 저장 100페이지 이상 (배치 4회 이상)**: `define_subagent`로 `carrot-applier` (`EnableMCPTools: true`, `EnableWriteTools: false`)를 정의하고 `Model: "Gemini Hydrogen (Low)"`로 호출해 아래 순서를 위임한다. 완료 후 `manage_subagents(kill_all)`로 정리.
-2. **적용 순서 (엄수)**:
+1. **적용 순서 (단일 워커 직접 저장, 엄수)**:
    - **3-1. `work_context` 먼저 적용** (변경안이 있는 경우):
      - `carrot_preview_context_edit` → `carrot_apply_context_proposal` (`proposalId`, `selectedChangeIds`, 새 UUID `requestId`)로 저장하고 **최신 `contextRevision`** 확보.
    - **3-2. 번역 배치 적용** (최대 25페이지 청크 순차 실행):
@@ -85,7 +78,7 @@ description: >-
    - **3-3. 작품/챕터 제목 변경** (변경안이 있는 경우, 순차 실행):
      - `rename-work` (`preview → apply`) 완료 후 `rename-chapter` (`preview → apply`).
    - `carrot_render_page_preview` 오버플로 이미지 검증은 생략한다 (당근 앱의 자동 서식·말풍선 배치·자동 검수 단계에서 처리).
-3. 워커는 메인 채팅으로 **아래 압축 요약만** 반환한다 (전체 대사 원문 반환 금지):
+2. 워커는 메인 채팅으로 **아래 압축 요약만** 반환한다 (전체 대사 원문 반환 금지):
    - 번역 저장 페이지/블록 수
    - OCR 크롭 교정·말투 핵심 포인트 2~3개
    - 등록/갱신된 캐릭터·용어집 및 작품/챕터 제목 변경 내역

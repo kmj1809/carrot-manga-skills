@@ -4,6 +4,18 @@
 
 ---
 
+## v1.6 — `Gemini Helium` 전면 전환, 단일 워커 단순화 & `carrot-manga-sfx` 신설
+- **`Gemini Helium` 전면 전환 & `Hydrogen` 제거**:
+  - `carrot-manga-translate` 및 `carrot-manga-polish`의 기본 워커를 **`Gemini Helium (Medium)` 단일 워커**로 통일해 쿼터 소모를 크게 절감하고, 중복 MCP 스키마 로딩을 유발하던 100p+ Applier 분기를 제거해 구조를 단순화.
+- **`carrot-manga-sfx` 효과음 전용 스킬 및 `extract_sfx.py` 신설**:
+  - 자동 `FX*` 후보 + 수동 `manualRegions`를 0토큰으로 추출(기존 대사 블록 중복 자동 제외).
+  - `carrot_run_selection_ocr`로 느린 로컬 번역 LLM 없이 순수 로컬 OCR만 최대 20p/100개씩 일괄 실행(이미지 토큰 0), OCR 실패 칸만 라벨 모음 시트 1장으로 보완.
+  - 사용자 표 확인 게이트 후 `include`+`materialize` 적용 및 생성된 효과음 `blockId`만 `flux-klein` 개별 원문 제거 (기존 LAMA 말풍선 보존).
+  - 새 채팅 & 30개 이하는 직접 실행, 이미 대화가 긴 채팅·31개 이상은 1회성 `Helium (Low)` 워커로 격리 실행.
+- **경로 익명화 및 워크플로우 개선**:
+  - 로컬 `extract_chapter.py`도 `Path.home()` 기반으로 통일.
+  - 권장 작업 동선을 **말풍선 LAMA(`2+8` 선행) / 효과음 FLUX(`carrot-manga-sfx` 후행)** 분리 구조로 정리.
+
 ## v1.5 — 출력 포맷 초압축 & 크롭 0~4곳 최적화
 - **`extract_chapter.py` 출력 다이어트**:
   - 초벌 번역 시 매 블록 반복되던 `| TR: (empty)`, `SRC:`, `rect()`, 백틱을 제거하고 `blockId | x,y,w,h | src [=> tr]` 포맷으로 압축 (정보 손실 0%, 워커 입력 문자 수 약 15~20% 절감).

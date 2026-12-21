@@ -2,7 +2,7 @@
 """
 Local CarrotMangaTranslator library extractor.
 Reads work.json, style-guide.json, and chapter.json directly from disk (0 MCP calls, 0 tokens)
-and outputs a compact text summary with pre-computed pixel crop rects for Neon workers.
+and outputs a compact text summary with pre-computed pixel crop rects for Helium workers.
 """
 import argparse
 import json
